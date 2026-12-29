@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "pi-explainer",
+	"version": "0.1.0",
+	"title": "Pi Explainer",
+	"description": "Interactive explainers of something from your conversation, in a widget, exportable to docs/.",
+	"icon": "info",
+	"requires": ["pi.harness", "pi.html-widgets", "pi.sessions"]
+}
