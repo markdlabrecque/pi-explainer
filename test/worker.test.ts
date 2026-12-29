@@ -48,14 +48,14 @@ afterEach(async () => {
 
 it("exports an explainer, and again over its own file only", async () => {
 	const code = `
-		const show = (text, widget) => tools.pi_explainer__page__show({ title: "The WAL", html: "<body><p>" + text + "</p></body>", ...(widget && { widget }) });
+		const show = (text, widget, title = "The WAL") => tools.pi_explainer__page__show({ title, html: "<body><p>" + text + "</p></body>", ...(widget && { widget }) });
 		const one = await show("first");
-		const a = await tools.pi_explainer__page__export({ widget: one.widget, path: "docs/pi-explainer-test.html" });
-		const two = await show("second", one.widget);
+		const a = await tools.pi_explainer__page__export({ widget: one.widget });
+		const two = await show("second", one.widget, "Renamed");
 		const b = await tools.pi_explainer__page__export({ widget: one.widget });
 		const other = await show("other");
 		let refused = "";
-		try { await tools.pi_explainer__page__export({ widget: other.widget, path: a.path }); } catch (e) { refused = String(e.message ?? e); }
+		try { await tools.pi_explainer__page__export({ widget: other.widget }); } catch (e) { refused = String(e.message ?? e); }
 		return { a, b, version: two.version, file: b.file, refused };
 	`;
 	h.respond([
@@ -67,7 +67,7 @@ it("exports an explainer, and again over its own file only", async () => {
 
 	const got = JSON.parse(text.slice(text.indexOf("{")));
 	const file = await readFile(got.file, "utf8");
-	assert.deepEqual([got.b.path, got.b.version], [got.a.path, 2], text);
+	assert.deepEqual([got.b.path, got.b.version], ["docs/the-wal.html", 2], text);
 	assert.equal(got.version, 2);
 	assert.match(file, /<p>second<\/p>/);
 	assert.doesNotMatch(file, /pix-bar|first/);

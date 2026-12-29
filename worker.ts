@@ -14,14 +14,14 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { PageKind } from "./contract.ts";
-import { defaultPath, type Exported, isExplainer, pathProblem, withBar, withoutBar } from "./page.ts";
+import { defaultPath, type Exported, isExplainer, withBar, withoutBar } from "./page.ts";
 import { piExplainerPlugin } from "./plugin.ts";
 
 const WHEN = [
 	'When the person asks for more information about something ("Give me more information about X"), explain it as an',
 	'interactive explainer widget with `api("pi_explainer__page")`, not only as text. When they ask to clarify or change',
 	'an explainer, update that same widget. A widget send `{ explainer: "export", path }` is them pressing Export:',
-	"call export with that widget and path.",
+	"call export with that widget.",
 ].join(" ");
 
 const INSTRUCTIONS = [
@@ -60,10 +60,10 @@ function show(here: SessionObjects["here"]) {
 		structuredOutputSchema: obj({ widget: WidgetId, version: WidgetVersion }),
 		scope: "main",
 		execute: async ({ title, html, widget }, _api, context) => {
-			const whole = withBar(html, title, randomUUID());
 			return answered(
 				await chord(async (ctx) => {
 					if (widget === undefined) {
+						const whole = withBar(html, title, randomUUID());
 						const made = await makeAsAgents(
 							here,
 							undefined,
@@ -74,6 +74,8 @@ function show(here: SessionObjects["here"]) {
 						return { widget: made, version: 1 };
 					}
 					const held = await getThingWith(WidgetKind, widget, "write", ctx);
+					// The widget keeps its first name, and with it its file.
+					const whole = withBar(html, held.name.value, randomUUID());
 					return { widget, version: await held.writeVersion({ html: whole }, ctx) };
 				}, context),
 			);
@@ -85,13 +87,12 @@ function exportPage() {
 	return defineTool({
 		name: "export",
 		description:
-			"Writes an explainer's newest version as an HTML file in the project folder, replacing its earlier export. " +
-			"`path` is relative to the folder; left out, the path used last, else `docs/<name>.html`. A file that is " +
-			"not this explainer's export is refused unless `overwrite`, which needs the person's yes.",
-		parameters: obj({ widget: WidgetId, path: opt(str({ min: 1, max: 500 })), overwrite: opt(bool()) }),
+			"Writes an explainer's newest version to `docs/<name>.html` in the project folder, replacing its earlier export. " +
+			"A file there that is not this explainer's export is refused unless `overwrite`, which needs the person's yes.",
+		parameters: obj({ widget: WidgetId, overwrite: opt(bool()) }),
 		structuredOutputSchema: obj({ path: str(), file: str(), version: WidgetVersion }),
 		scope: "main",
-		execute: async ({ widget, path: asked, overwrite }, api, context) => {
+		execute: async ({ widget, overwrite }, api, context) => {
 			const env = api.env;
 			if (env === undefined) throw new Error("No machine to write on.");
 			const { html, version, last, name } = await chord(async (ctx) => {
@@ -102,9 +103,7 @@ function exportPage() {
 				return { ...current, last: state.export?.path, name: read.name.value };
 			}, context);
 			if (!isExplainer(html)) throw new Error("That widget is no explainer: make one with show.");
-			const path = asked ?? last ?? defaultPath(name);
-			const problem = pathProblem(path);
-			if (problem !== undefined) throw new Error(`Can't export to ${path}: ${problem}.`);
+			const path = last ?? defaultPath(name);
 
 			const marker = `<!-- pi-explainer:${widget} -->`;
 			const full = value(await env.joinPath([env.cwd, path], context));
@@ -112,7 +111,7 @@ function exportPage() {
 			if (old.ok) {
 				if (!overwrite && !old.value.includes(marker))
 					throw new Error(
-						`${path} exists and is not this explainer's export: ask for another path or to overwrite.`,
+						`${path} exists and is not this explainer's export: ask the person whether to overwrite it.`,
 					);
 			} else if (old.error.code !== "not_found") throw old.error;
 			value(await env.createDir(value(await env.joinPath([full, ".."], context)), { recursive: true }, context));

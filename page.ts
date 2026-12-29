@@ -18,15 +18,6 @@ export function defaultPath(title: string): string {
 	return `docs/${slug || "explainer"}.html`;
 }
 
-/** Why `path` can't be exported to, or `undefined`: it names an .html file inside the project folder. */
-export function pathProblem(path: string): string | undefined {
-	if (/^([/\\~]|[a-z]:)/i.test(path)) return "the path must be relative to the project folder";
-	if (path.split(/[/\\]/).includes("..")) return "the path must stay inside the project folder";
-	if (/\p{Cc}/u.test(path)) return "the path holds a control character";
-	if (!/[^/\\]\.html?$/i.test(path)) return "the path must name an .html file";
-	return undefined;
-}
-
 /** `html` without the export bar. */
 export function withoutBar(html: string): string {
 	const start = html.indexOf(START);
@@ -50,23 +41,20 @@ const literal = (value: string): string => JSON.stringify(value).replace(/</g, "
 
 const bar = (path: string, rev: string): string => `${START}
 <div id="pix-bar" style="position:sticky;bottom:0;z-index:2147483647;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:24px 0 0;padding:10px 12px;background:#1c1c1f;color:#f4f4f5;border-top:1px solid #444;font:13px/1.4 system-ui,sans-serif">
-<input id="pix-path" aria-label="Export to" spellcheck="false" style="flex:1;min-width:12em;padding:6px 8px;border:1px solid #555;border-radius:6px;background:#111;color:inherit;font:inherit">
 <button id="pix-go" type="button" style="padding:6px 14px;border:0;border-radius:6px;background:#f4f4f5;color:#111;font:inherit;font-weight:600;cursor:pointer">Export</button>
-<span id="pix-note" role="status" style="flex-basis:100%"></span>
+<span id="pix-note" role="status" style="flex:1;min-width:12em;overflow-wrap:anywhere"></span>
 </div>
 <script>
 (() => {
 	const rev = ${literal(rev)};
-	const input = document.getElementById("pix-path");
 	const button = document.getElementById("pix-go");
 	const note = document.getElementById("pix-note");
 	let asked = false;
-	input.value = ${literal(path)};
-	input.oninput = () => { input.dataset.typed = "1"; };
+	const path = ${literal(path)};
+	note.textContent = "Exports to " + path;
 	pi.state.watch((state) => {
 		const done = state.export;
 		if (!done) return;
-		if (!input.dataset.typed) input.value = done.path;
 		button.textContent = "Re-export";
 		if (done.rev === rev) asked = false;
 		if (asked) return;
@@ -75,7 +63,7 @@ const bar = (path: string, rev: string): string => `${START}
 	const send = async () => {
 		button.disabled = true;
 		try {
-			await pi.send({ explainer: "export", path: input.value.trim() });
+			await pi.send({ explainer: "export" });
 			asked = true;
 			note.textContent = "Asked the agent to export…";
 		} catch (error) {
@@ -84,7 +72,6 @@ const bar = (path: string, rev: string): string => `${START}
 		button.disabled = false;
 	};
 	button.onclick = send;
-	input.onkeydown = (event) => { if (event.key === "Enter") send(); };
 })();
 </script>
 ${END}
