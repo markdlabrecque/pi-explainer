@@ -20,7 +20,7 @@ import { piExplainerPlugin } from "./plugin.ts";
 const WHEN = [
 	'When the person asks for more information about something ("Give me more information about X"), explain it as an',
 	'interactive explainer widget with `api("pi_explainer__page")`, not only as text. When they ask to clarify or change',
-	'an explainer, update that same widget. A widget send `{ explainer: "export", path }` is them pressing Export:',
+	'an explainer, update that same widget. A widget send `{ explainer: "export" }` is them pressing Export:',
 	"call export with that widget.",
 ].join(" ");
 
